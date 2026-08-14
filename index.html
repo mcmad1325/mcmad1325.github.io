@@ -148,6 +148,13 @@
     .highlight-card a:hover {
       background: #5a3e5f;
     }
+    /* Keep the NIWC logo fully visible while matching the other highlight image boxes */
+    .highlight-card img.niwc-contain {
+      width: 100%;
+      height: 180px;
+      object-fit: contain;
+      background: #fff;
+    }
     /* show entire graph without cropping */
 .highlight-card img.img-contain {
   height: 200px;          /* a bit taller so labels are readable */
@@ -375,7 +382,7 @@
     <p style="font-family: 'Pacifico', cursive; text-align: right; font-size: 1.3em; color: #6b4e71;">xx Madeleine</p>
   </section>
 
-  <section class="section">
+  <section class="section highlights">
     <h2>Highlights</h2>
     <div class="highlights-container">
       <div class="highlight-card">
@@ -390,7 +397,7 @@
         <a href="research/">Visit Research</a>
       </div>
       <div class="highlight-card">
-        <img src="NIWC.webp" alt="Naval Warfare Information Center Highlight">
+        <img class="niwc-contain" src="NIWC.webp" alt="Naval Warfare Information Center Highlight">
         <p>Explore my IT Specialist work at the Naval Warfare Information Center, supporting Microsoft Sentinel security monitoring, KQL threat hunting, and centralized system logging.</p>
         <a href="NIWC/">Visit NIWC</a>
       </div>
