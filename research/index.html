@@ -3,1113 +3,701 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Deterministic MFA Trust Score Generation</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet"
-  >
+  <title>Cybersecurity Research | Madeleine McBride</title>
+  <link rel="stylesheet" href="../styles.css" />
   <script defer data-domain="mcmad1325.github.io" src="https://plausible.io/js/script.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600&family=DM+Sans:wght@400;700&family=Pacifico&display=swap" rel="stylesheet">
 
   <style>
-    :root{
-      --bg: #fffafc;
-      --bg-2: #f9f4f8;
-      --panel: rgba(255,255,255,0.78);
-      --panel-strong: #ffffff;
-      --text: #2f2431;
-      --muted: #6f6271;
-      --brand: #8a5c7d;
-      --brand-dark: #6e4563;
-      --brand-soft: #f3e4ef;
-      --brand-soft-2: #ead8e5;
-      --accent: #d98cb3;
-      --accent-2: #b48bd6;
-      --success: #2d9d67;
-      --warning: #d38b22;
-      --danger: #d14f63;
-      --border: rgba(138, 92, 125, 0.18);
-      --shadow: 0 12px 35px rgba(101, 69, 91, 0.12);
-      --shadow-soft: 0 6px 18px rgba(101, 69, 91, 0.08);
-      --radius-xl: 28px;
-      --radius-lg: 22px;
-      --radius-md: 16px;
-      --maxw: 1180px;
-    }
-
-    * { box-sizing: border-box; }
-
-    html { scroll-behavior: smooth; }
-
-    body{
-      margin:0;
-      font-family:'Inter',sans-serif;
-      color:var(--text);
-      background:
-        radial-gradient(circle at top left, #f7e8f2 0%, transparent 30%),
-        radial-gradient(circle at top right, #efe4fb 0%, transparent 28%),
-        linear-gradient(180deg, #f8f1f6 0%, #fffafc 38%, #fffdfd 100%);
-    }
-
-    a{ color:inherit; text-decoration:none; }
-
-    .wrap{
-      width:min(var(--maxw), calc(100% - 32px));
-      margin:0 auto;
-    }
-
-    header{
-      position:sticky;
-      top:0;
-      z-index:50;
-      backdrop-filter: blur(16px) saturate(140%);
-      background:rgba(250, 241, 247, 0.7);
-      border-bottom:1px solid rgba(138, 92, 125, 0.10);
-    }
-
-    .nav{
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:14px;
-      padding:18px 0;
-    }
-
-    .nav-actions{
-      display:flex;
-      gap:12px;
-      align-items:center;
-      flex-wrap:wrap;
-    }
-
-    .btn{
-      display:inline-flex;
-      align-items:center;
-      gap:8px;
-      padding:11px 16px;
-      border-radius:999px;
-      border:1px solid var(--border);
-      background:rgba(255,255,255,0.82);
-      box-shadow:var(--shadow-soft);
-      color:var(--brand-dark);
-      font-weight:600;
-      transition:.2s ease;
-      cursor:pointer;
-    }
-
-    .btn:hover{
-      transform:translateY(-1px);
-      border-color:rgba(138, 92, 125, 0.28);
-      background:#fff;
-    }
-
-    .hero{
-      padding:54px 0 26px;
-      display:grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap:26px;
-      align-items:stretch;
-    }
-
-    .hero-left{
-      position:relative;
-      padding:34px;
-      border-radius:var(--radius-xl);
-      background:
-        linear-gradient(135deg, rgba(255,255,255,0.92), rgba(249,241,247,0.86)),
-        linear-gradient(135deg, #ffffff, #f5eaf1);
-      border:1px solid var(--border);
-      box-shadow:var(--shadow);
-      overflow:hidden;
-      isolation:isolate;
-    }
-
-    .hero-left::before{
-      content:"";
-      position:absolute;
-      width:240px;
-      height:240px;
-      right:-70px;
-      top:-70px;
-      background:radial-gradient(circle, rgba(217,140,179,.24), transparent 65%);
-      z-index:-1;
-    }
-
-    .hero-left::after{
-      content:"";
-      position:absolute;
-      width:220px;
-      height:220px;
-      left:-80px;
-      bottom:-90px;
-      background:radial-gradient(circle, rgba(180,139,214,.18), transparent 65%);
-      z-index:-1;
-    }
-
-    .eyebrow{
-      display:inline-flex;
-      align-items:center;
-      gap:8px;
-      padding:8px 14px;
-      border-radius:999px;
-      background:linear-gradient(90deg, var(--brand-soft), #f7edf4);
-      border:1px solid var(--border);
-      color:var(--brand-dark);
-      font-weight:700;
-      letter-spacing:.02em;
-      font-size:.92rem;
-    }
-
-    h1{
-      margin:18px 0 14px;
-      font-size:clamp(2.2rem, 4vw, 4rem);
-      line-height:1.02;
-      letter-spacing:-0.04em;
-      max-width:11ch;
-    }
-
-    .hero-text{
-      color:var(--muted);
-      font-size:1.08rem;
-      line-height:1.8;
-      max-width:62ch;
-      margin-bottom:24px;
-    }
-
-    .hero-metrics{
-      display:grid;
-      grid-template-columns:repeat(3, minmax(0,1fr));
-      gap:14px;
-      margin-top:24px;
-    }
-
-    .metric{
-      background:rgba(255,255,255,0.74);
-      border:1px solid var(--border);
-      border-radius:18px;
-      padding:16px 14px;
-      box-shadow:var(--shadow-soft);
-    }
-
-    .metric .label{
-      font-size:.82rem;
-      color:var(--muted);
-      text-transform:uppercase;
-      letter-spacing:.08em;
-      margin-bottom:8px;
-      font-weight:700;
-    }
-
-    .metric .value{
-      font-size:1.55rem;
-      font-weight:800;
-      color:var(--brand-dark);
-      line-height:1.1;
-    }
-
-    .hero-right{
-      display:grid;
-      gap:18px;
-    }
-
-    .panel{
-      background:var(--panel);
-      border:1px solid var(--border);
-      border-radius:var(--radius-lg);
-      box-shadow:var(--shadow);
-      backdrop-filter: blur(14px);
-    }
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'DM Sans', sans-serif;
+      background: #fdfaf6;
+      color: #333;
+    }
+
+    .navbar {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      padding: 20px;
+      background-color: #f4e6f4;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    }
+
+    .navbar a {
+      color: #6b4e71;
+      text-decoration: none;
+      font-weight: 600;
+    }
 
-    .panel.pad{
-      padding:24px;
-    }
-
-    .panel-title{
-      margin:0 0 14px;
-      font-size:1.25rem;
-      font-weight:800;
-      letter-spacing:-0.02em;
-    }
-
-    .summary-list{
-      margin:0;
-      padding-left:18px;
-      color:var(--muted);
-      line-height:1.8;
+    .navbar a:hover {
+      text-decoration: underline;
     }
-
-    .summary-list strong{
-      color:var(--text);
+
+    .research-hero {
+      max-width: 1000px;
+      margin: 55px auto 35px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      gap: 40px;
     }
 
-    .result-card{
-      padding:24px;
-      background:
-        linear-gradient(135deg, rgba(255,255,255,0.95), rgba(244,228,239,0.85));
-      position:relative;
-      overflow:hidden;
+    .research-hero img {
+      width: 46%;
+      max-width: 440px;
+      height: 300px;
+      object-fit: contain;
+      background: #fff;
+      padding: 12px;
+      border-radius: 18px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.10);
     }
 
-    .result-card::after{
-      content:"";
-      position:absolute;
-      inset:auto -30px -40px auto;
-      width:180px;
-      height:180px;
-      background:radial-gradient(circle, rgba(217,140,179,.25), transparent 65%);
-      pointer-events:none;
+    .research-hero-text {
+      flex: 1;
     }
 
-    .result-badge{
-      display:inline-block;
-      padding:7px 12px;
-      border-radius:999px;
-      background:#f7edf4;
-      color:var(--brand-dark);
-      border:1px solid var(--border);
-      font-size:.85rem;
-      font-weight:700;
-      margin-bottom:14px;
+    .eyebrow {
+      margin: 0 0 8px;
+      color: #6b4e71;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-size: 0.85em;
     }
 
-    .result-score{
-      font-size:3.3rem;
-      line-height:1;
-      font-weight:800;
-      letter-spacing:-0.06em;
-      margin:0 0 10px;
-      color:var(--brand-dark);
+    .research-hero h1 {
+      margin: 0 0 10px;
+      font-family: 'Rubik', sans-serif;
+      color: #1d1d1d;
+      font-size: 2.6em;
+      line-height: 1.1;
     }
 
-    .result-copy{
-      color:var(--muted);
-      line-height:1.7;
-      margin:0;
-      max-width:42ch;
+    .role-line {
+      margin: 0 0 18px;
+      color: #6b4e71;
+      font-weight: 700;
+      font-size: 1.08em;
     }
 
-    .section{
-      margin:24px 0 0;
+    .research-hero p {
+      font-size: 1.05em;
+      line-height: 1.7;
+      color: #444;
     }
 
-    .section-head{
-      display:flex;
-      justify-content:space-between;
-      align-items:end;
-      gap:16px;
-      margin-bottom:16px;
+    .content-section {
+      max-width: 900px;
+      margin: 0 auto 45px;
+      padding: 0 20px;
     }
 
-    .section-head h2{
-      margin:0;
-      font-size:1.7rem;
-      letter-spacing:-0.03em;
+    .content-section h2 {
+      display: flex;
+      align-items: center;
+      color: #6b4e71;
+      font-size: 1.55em;
+      margin-bottom: 18px;
     }
 
-    .section-head p{
-      margin:0;
-      color:var(--muted);
-      max-width:56ch;
-      line-height:1.7;
+    .content-section h2::before {
+      content: "";
+      flex: 1;
+      height: 3px;
+      background-color: #6b4e71;
+      margin-right: 12px;
     }
 
-    .grid-2{
-      display:grid;
-      grid-template-columns:repeat(2, minmax(0, 1fr));
-      gap:18px;
+    .card,
+    .experience-card,
+    .interactive-card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      padding: 28px;
     }
 
-    .grid-3{
-      display:grid;
-      grid-template-columns:repeat(3, minmax(0, 1fr));
-      gap:18px;
+    .card p,
+    .experience-card li,
+    .interactive-card p {
+      color: #444;
+      line-height: 1.65;
     }
 
-    .card{
-      padding:24px;
-      background:rgba(255,255,255,0.78);
-      border:1px solid var(--border);
-      border-radius:24px;
-      box-shadow:var(--shadow-soft);
+    .experience-card ul {
+      margin: 0;
+      padding-left: 22px;
     }
 
-    .card h3{
-      margin:0 0 12px;
-      font-size:1.25rem;
-      letter-spacing:-0.02em;
+    .experience-card li {
+      margin-bottom: 16px;
     }
 
-    .card p{
-      margin:0;
-      color:var(--muted);
-      line-height:1.75;
+    .experience-card li:last-child {
+      margin-bottom: 0;
     }
 
-    .card ul{
-      margin:0;
-      padding-left:18px;
-      color:var(--muted);
-      line-height:1.75;
+    .two-column,
+    .three-column {
+      display: grid;
+      gap: 18px;
     }
 
-    .callout{
-      margin-top:18px;
-      padding:18px 20px;
-      border-radius:20px;
-      background:linear-gradient(135deg, #fff, #f7eef5);
-      border:1px solid var(--border);
-      color:var(--muted);
-      line-height:1.7;
+    .two-column {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .feature-band{
-      display:grid;
-      grid-template-columns:1.1fr .9fr;
-      gap:18px;
-      margin-top:18px;
+    .three-column {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
-    .mini-stat-stack{
-      display:grid;
-      gap:12px;
+    .small-card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      padding: 22px;
     }
 
-    .mini-stat{
-      padding:16px 18px;
-      border-radius:18px;
-      border:1px solid var(--border);
-      background:rgba(255,255,255,0.8);
-      box-shadow:var(--shadow-soft);
+    .small-card h3 {
+      margin: 0 0 10px;
+      color: #6b4e71;
+      font-size: 1.08em;
     }
 
-    .mini-stat .top{
-      font-size:.8rem;
-      text-transform:uppercase;
-      letter-spacing:.08em;
-      color:var(--muted);
-      font-weight:700;
-      margin-bottom:6px;
+    .small-card p {
+      margin: 0;
+      line-height: 1.6;
+      color: #444;
+      font-size: 0.96em;
     }
 
-    .mini-stat .big{
-      font-size:1.45rem;
-      font-weight:800;
-      color:var(--brand-dark);
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 20px;
     }
 
-    .process{
-      display:grid;
-      gap:14px;
-      margin-top:6px;
+    .metric {
+      background: #f4e6f4;
+      border: 1px solid #e2d3e5;
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
     }
 
-    .step{
-      display:flex;
-      gap:14px;
-      align-items:flex-start;
-      padding:16px 0;
-      border-bottom:1px solid rgba(138, 92, 125, 0.10);
+    .metric-label {
+      color: #6b4e71;
+      font-size: 0.82em;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 5px;
     }
 
-    .step:last-child{ border-bottom:none; padding-bottom:0; }
+    .metric-value {
+      color: #6b4e71;
+      font-size: 1.6em;
+      font-weight: 700;
+    }
 
-    .step-num{
-      width:36px;
-      height:36px;
-      border-radius:999px;
-      display:grid;
-      place-items:center;
-      flex:0 0 36px;
-      font-weight:800;
-      color:var(--brand-dark);
-      background:linear-gradient(135deg, #f6e7f1, #efe2fa);
-      border:1px solid var(--border);
+    .research-figure {
+      width: 100%;
+      max-width: 720px;
+      display: block;
+      margin: 20px auto 0;
+      border-radius: 12px;
+      border: 1px solid #eee;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+      background: #fff;
     }
 
-    .step h4{
-      margin:0 0 5px;
-      font-size:1.02rem;
+    .figure-caption {
+      text-align: center;
+      color: #666;
+      font-size: 0.92em;
+      margin-top: 10px;
     }
 
-    .step p{
-      margin:0;
-      color:var(--muted);
-      line-height:1.65;
+    .skill-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
     }
 
-    .lab{
-      margin-top:18px;
-      padding:26px;
-      border-radius:28px;
-      background:
-        linear-gradient(135deg, rgba(255,255,255,0.95), rgba(248,238,245,0.9));
-      border:1px solid var(--border);
-      box-shadow:var(--shadow);
+    .skill-pill {
+      background: #f4e6f4;
+      color: #6b4e71;
+      border: 1px solid #e2d3e5;
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-weight: 600;
+      font-size: 0.92em;
     }
 
-    .lab-top{
-      display:flex;
-      justify-content:space-between;
-      gap:18px;
-      align-items:flex-start;
-      flex-wrap:wrap;
-      margin-bottom:18px;
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 20px;
     }
 
-    .lab-top h3{
-      margin:0 0 8px;
-      font-size:1.35rem;
+    .control {
+      background: #fdfaf6;
+      border: 1px solid #e3d9ce;
+      border-radius: 12px;
+      padding: 14px;
     }
 
-    .lab-top p{
-      margin:0;
-      max-width:62ch;
-      color:var(--muted);
-      line-height:1.7;
+    .control label {
+      display: block;
+      margin-bottom: 8px;
+      color: #6b4e71;
+      font-weight: 700;
     }
 
-    .lab-note{
-      padding:12px 14px;
-      border-radius:16px;
-      background:#fff;
-      border:1px solid var(--border);
-      color:var(--brand-dark);
-      font-weight:600;
-      box-shadow:var(--shadow-soft);
+    .control small {
+      display: block;
+      color: #666;
+      margin-top: 8px;
+      line-height: 1.45;
     }
 
-    .controls{
-      display:grid;
-      grid-template-columns:repeat(2, minmax(0,1fr));
-      gap:14px 18px;
-      margin-top:18px;
+    input[type="range"] {
+      width: 100%;
+      accent-color: #6b4e71;
     }
 
-    .control{
-      padding:16px;
-      border-radius:18px;
-      background:rgba(255,255,255,0.84);
-      border:1px solid var(--border);
+    .demo-output {
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 18px;
+      margin-top: 20px;
     }
 
-    .control label{
-      display:block;
-      font-weight:700;
-      margin-bottom:10px;
-      color:var(--brand-dark);
+    .viz-box {
+      background: #fdfaf6;
+      border: 1px solid #e3d9ce;
+      border-radius: 12px;
+      padding: 18px;
     }
 
-    .control small{
-      display:block;
-      color:var(--muted);
-      line-height:1.55;
-      margin-top:8px;
+    .barwrap {
+      position: relative;
+      height: 22px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #eee7ee;
+      border: 1px solid #e2d3e5;
+      margin-bottom: 10px;
     }
 
-    input[type="range"]{
-      width:100%;
-      accent-color: var(--brand);
+    .dist {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
     }
 
-    .viz{
-      display:grid;
-      grid-template-columns:1.15fr .85fr;
-      gap:18px;
-      margin-top:20px;
-      align-items:center;
+    .scale {
+      display: flex;
+      justify-content: space-between;
+      color: #777;
+      font-size: 0.82em;
     }
 
-    .viz-card{
-      padding:18px;
-      border-radius:20px;
-      background:#fff;
-      border:1px solid var(--border);
-      box-shadow:var(--shadow-soft);
+    .readout-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
     }
 
-    .barwrap{
-      position:relative;
-      height:22px;
-      border-radius:999px;
-      overflow:hidden;
-      border:1px solid var(--border);
-      background:linear-gradient(90deg, #f8edf4, #f4eef8);
-      margin-bottom:12px;
+    .readout {
+      background: #fff;
+      border: 1px solid #e2d3e5;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
     }
 
-    .dist{
-      position:absolute;
-      top:0;
-      bottom:0;
-      border-radius:999px;
+    .readout-label {
+      color: #6b4e71;
+      font-size: 0.78em;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
     }
 
-    .scale{
-      display:flex;
-      justify-content:space-between;
-      color:var(--muted);
-      font-size:.82rem;
+    .readout-value {
+      margin-top: 4px;
+      color: #6b4e71;
+      font-size: 1.4em;
+      font-weight: 700;
     }
 
-    .stats-readout{
-      display:grid;
-      grid-template-columns:repeat(2, minmax(0,1fr));
-      gap:12px;
-      margin-top:16px;
+    .dial-wrap {
+      text-align: center;
     }
 
-    .readout{
-      border:1px solid var(--border);
-      border-radius:18px;
-      padding:14px;
-      background:#fff;
+    .dial {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      margin: 0 auto 12px;
+      position: relative;
+      border: 8px solid #fff;
+      box-shadow: inset 0 0 0 1px #e2d3e5;
     }
 
-    .readout .k{
-      color:var(--muted);
-      font-size:.82rem;
-      text-transform:uppercase;
-      letter-spacing:.08em;
-      font-weight:700;
-      margin-bottom:6px;
+    .dial::after {
+      content: "";
+      position: absolute;
+      inset: 25px;
+      background: #fff;
+      border-radius: 50%;
     }
 
-    .readout .v{
-      font-size:1.45rem;
-      font-weight:800;
-      color:var(--brand-dark);
+    .dial-center {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      z-index: 2;
+      color: #6b4e71;
+      font-size: 1.4em;
+      font-weight: 700;
     }
 
-    .dial-wrap{
-      text-align:center;
+    .back-btn {
+      display: inline-block;
+      margin-top: 22px;
+      padding: 10px 18px;
+      color: #fff;
+      background: #6b4e71;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 700;
     }
 
-    .dial{
-      width:170px;
-      height:170px;
-      border-radius:50%;
-      margin:0 auto 14px;
-      border:10px solid rgba(255,255,255,0.9);
-      box-shadow: inset 0 0 0 1px var(--border), var(--shadow-soft);
-      position:relative;
+    .back-btn:hover {
+      background: #5a3e5f;
     }
 
-    .dial::after{
-      content:"";
-      position:absolute;
-      inset:28px;
-      background:#fff;
-      border-radius:50%;
-      box-shadow: inset 0 0 0 1px rgba(138, 92, 125, 0.08);
+    .footer {
+      background-color: #f6f2eb;
+      color: #6b4e71;
+      text-align: center;
+      padding: 30px 20px;
+      font-size: 0.95em;
+      margin-top: 60px;
+      border-top: 1px solid #e3d9ce;
     }
 
-    .dial-center{
-      position:absolute;
-      inset:0;
-      display:grid;
-      place-items:center;
-      z-index:2;
-      font-weight:800;
-      color:var(--brand-dark);
-      font-size:1.5rem;
+    .footer-title {
+      font-size: 1.4em;
+      font-weight: bold;
+      margin-bottom: 10px;
+      color: #6b4e71;
     }
 
-    .dial-caption{
-      color:var(--muted);
-      line-height:1.65;
-      max-width:28ch;
-      margin:0 auto;
+    .footer a {
+      color: #6b4e71;
+      text-decoration: none;
+      font-weight: 500;
     }
 
-    footer{
-      padding:34px 0 48px;
-      color:var(--muted);
-      text-align:center;
-      font-size:.96rem;
+    .footer a:hover {
+      text-decoration: underline;
     }
 
-    @media (max-width: 980px){
-      .hero,
-      .feature-band,
-      .viz{
-        grid-template-columns:1fr;
+    @media (max-width: 768px) {
+      .navbar {
+        flex-wrap: wrap;
+        padding: 16px;
+        gap: 16px;
       }
 
-      .hero-metrics,
-      .grid-3,
-      .controls{
-        grid-template-columns:1fr;
+      .research-hero {
+        flex-direction: column;
+        margin-top: 35px;
+        text-align: center;
       }
 
-      .grid-2{
-        grid-template-columns:1fr;
+      .research-hero img {
+        width: 100%;
+        max-width: 520px;
+        height: 260px;
       }
 
-      h1{
-        max-width:none;
-      }
-    }
-
-    .research-figure{
-  width:100%;
-  max-width:720px;
-  display:block;
-  margin:18px auto 0;
-  border-radius:18px;
-  border:1px solid var(--border);
-  box-shadow:var(--shadow-soft);
-  background:#fff;
-}
-
-.figure-caption{
-  text-align:center;
-  color:var(--muted);
-  font-size:.95rem;
-  margin-top:12px;
-  line-height:1.6;
-}
-
-    @media (max-width: 640px){
-      .wrap{
-        width:min(var(--maxw), calc(100% - 20px));
+      .research-hero h1 {
+        font-size: 2em;
       }
 
-      .hero-left,
-      .panel.pad,
-      .result-card,
-      .card,
-      .lab{
-        padding:20px;
-      }
-
-      .nav{
-        padding:14px 0;
-      }
-
-      .stats-readout{
-        grid-template-columns:1fr;
+      .two-column,
+      .three-column,
+      .metric-row,
+      .controls,
+      .demo-output,
+      .readout-row {
+        grid-template-columns: 1fr;
       }
     }
   </style>
 </head>
-<body>
-  <header>
-    <div class="wrap nav">
-      <a class="btn" href="../index.html">← Back</a>
-      <div class="nav-actions">
-        <button class="btn" id="copyLink" type="button">🔗 Copy link</button>
-      </div>
-    </div>
-  </header>
 
-  <main class="wrap">
-    <section class="hero">
-      <div class="hero-left">
-        <div class="eyebrow">Cybersecurity Research • Context-Aware MFA</div>
-        <h1>Deterministic MFA Trust Score Generation</h1>
-        <p class="hero-text">
+<body>
+  <nav class="navbar">
+    <a href="../index.html">Home</a>
+    <a href="../August 2026 Resume.pdf" target="_blank">Resume</a>
+    <a href="../research/">Research</a>
+    <a href="../networking/">Networking</a>
+    <a href="../index.html#contact">Contact</a>
+  </nav>
+
+  <main>
+    <section class="research-hero">
+      <img src="../graph.png" alt="ROC curve showing SVM performance for context-aware MFA research">
+
+      <div class="research-hero-text">
+        <p class="eyebrow">NSA-Funded Cybersecurity Research</p>
+        <h1>Context-Aware Multifactor Authentication</h1>
+        <p class="role-line">Research Assistant | USC College of Engineering and Computing</p>
+        <p>
+          My research focuses on improving context-aware multifactor authentication by creating
+          more realistic trust-score data and evaluating how well machine learning can distinguish
+          legitimate users from adversarial behavior.
+        </p>
+      </div>
+    </section>
+
+    <section class="content-section">
+      <h2>Project Overview</h2>
+      <div class="card">
+        <p>
           This project redesigns MFA trust-score generation to be more realistic, explainable,
-          and security-driven. Instead of relying on excessive randomness, the system follows
-          deterministic rules: every user begins with low trust, legitimate users can build trust
-          over time, and attacker sessions are intentionally constrained to low-trust behavior.
+          and security-driven. Instead of relying heavily on random values, the system follows
+          repeatable rules: users begin with low trust, legitimate behavior can build trust over
+          time, and attacker sessions remain biased toward lower-trust behavior.
         </p>
 
-        <div class="hero-metrics">
+        <div class="metric-row">
           <div class="metric">
-            <div class="label">SVM AUC</div>
-            <div class="value">0.93</div>
+            <div class="metric-label">SVM AUC</div>
+            <div class="metric-value">0.93</div>
           </div>
           <div class="metric">
-            <div class="label">Overlap Goal</div>
-            <div class="value">&lt; 0.05</div>
+            <div class="metric-label">Overlap Goal</div>
+            <div class="metric-value">&lt; 0.05</div>
           </div>
           <div class="metric">
-            <div class="label">Overseas Cap</div>
-            <div class="value">0.20</div>
+            <div class="metric-label">Overseas Cap</div>
+            <div class="metric-value">0.20</div>
           </div>
-        </div>
-      </div>
-
-      <div class="hero-right">
-        <div class="panel result-card">
-          <div class="result-badge">Key Result</div>
-          <h2 class="result-score">AUC 0.93</h2>
-          <p class="result-copy">
-            With the deterministic generator and overseas feature enabled, the SVM classifier
-            exceeded the project target of AUC &gt; 0.90, showing strong separation between
-            legitimate and adversarial sessions.
-          </p>
-        </div>
-
-        <div class="panel pad">
-          <h3 class="panel-title">At a Glance</h3>
-          <ul class="summary-list">
-            <li><strong>All users start with low trust</strong></li>
-            <li><strong>Legitimate users build trust</strong> across consistent sessions</li>
-            <li><strong>Attackers remain biased low</strong>, often below 0.5 and many below 0.1</li>
-            <li><strong>~5% overlap band</strong> models ambiguous edge cases</li>
-            <li><strong>Out-of-region sessions</strong> are capped at trust ≤ 0.20</li>
-          </ul>
         </div>
       </div>
     </section>
 
-    <section class="section">
-      <div class="section-head">
-        <div>
-          <h2>Project Overview</h2>
-          <p>
-            The goal of this work is to make synthetic MFA trust data more realistic and more
-            useful for attacker detection by replacing arbitrary randomness with repeatable,
-            security-motivated rules.
-          </p>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <article class="card">
-          <h3>What This Research Focuses On</h3>
-          <p>
-            This project explores deterministic trust-score generation for multi-factor
-            authentication. The generator was redesigned so trust progression follows
-            understandable rules, improving interpretability while still preserving a small set
-            of difficult cases that simulate ambiguous or malicious behavior.
-          </p>
-        </article>
-
-        <article class="card">
-          <h3>Why the Redesign Matters</h3>
-          <p>
-            Overly random synthetic data can create patterns that do not reflect realistic user
-            behavior. A deterministic approach makes the data easier to reason about, easier to
-            audit, and better aligned with the kinds of trust signals an MFA system would
-            actually use.
-          </p>
-        </article>
-      </div>
-
-      <div class="callout">
-        Trust scores range from <strong>0.0 to 1.0</strong>. Legitimate users are allowed to
-        gain trust over time, while attacker sessions are kept in a low-trust region with only a
-        narrow overlap band to reflect edge cases without losing separability.
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="section-head">
-        <div>
-          <h2>Core Design Decisions</h2>
-          <p>
-            These are the main rule changes that shape the current generator and make the model
-            behavior easier to explain.
-          </p>
-        </div>
-      </div>
-
-      <div class="grid-3">
-        <article class="card">
+    <section class="content-section">
+      <h2>How the Trust Model Works</h2>
+      <div class="three-column">
+        <div class="small-card">
           <h3>Low Initial Trust</h3>
           <p>
-            Every user begins with low trust. This creates a cautious starting point and allows
-            trust to be earned through consistent, expected behavior rather than assumed by
-            default.
+            Every user begins with low trust, creating a cautious baseline instead of assuming
+            strong trust from the start.
           </p>
-        </article>
+        </div>
 
-        <article class="card">
-          <h3>Legitimate Trust Growth</h3>
+        <div class="small-card">
+          <h3>Trust Growth</h3>
           <p>
-            Normal users can build trust across sessions when their behavior remains stable.
-            That growth models credibility accumulation instead of assigning strong trust
-            randomly.
+            Legitimate users can gradually build trust when their behavior remains consistent with
+            their expected profile.
           </p>
-        </article>
+        </div>
 
-        <article class="card">
-          <h3>Constrained Attacker Band</h3>
+        <div class="small-card">
+          <h3>Attacker Constraints</h3>
           <p>
-            Attacker sessions are biased toward low trust, with occasional higher-trust samples
-            injected only to represent realistic edge cases. This preserves a clear decision
-            margin for classification.
+            Attacker sessions are intentionally biased toward lower trust, while a small overlap
+            region preserves realistic edge cases.
           </p>
-        </article>
-      </div>
-
-      <div class="feature-band">
-        <article class="card">
-          <h3>Risk Signals That Lower Trust</h3>
-          <div class="process">
-            <div class="step">
-              <div class="step-num">1</div>
-              <div>
-                <h4>Unexpected location</h4>
-                <p>Sessions outside expected regions are treated as higher risk.</p>
-              </div>
-            </div>
-            <div class="step">
-              <div class="step-num">2</div>
-              <div>
-                <h4>Unexpected device or OS</h4>
-                <p>Trust drops when session context no longer matches the user’s normal profile.</p>
-              </div>
-            </div>
-            <div class="step">
-              <div class="step-num">3</div>
-              <div>
-                <h4>Unexpected IP / unusual timing</h4>
-                <p>Weekend activity, unfamiliar IPs, and failed logins all contribute to lower trust.</p>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <div class="mini-stat-stack">
-          <div class="mini-stat">
-            <div class="top">Overlap Injection</div>
-            <div class="big">~5%</div>
-          </div>
-          <div class="mini-stat">
-            <div class="top">Overlap Band</div>
-            <div class="big">0.65–0.70</div>
-          </div>
-          <div class="mini-stat">
-            <div class="top">Intended Distribution Overlap</div>
-            <div class="big">&lt; 0.05</div>
-          </div>
         </div>
       </div>
     </section>
 
-    <section class="section">
-      <div class="section-head">
-        <div>
-          <h2>Location-Based Overseas Feature</h2>
-          <p>
-            A major addition in this version is the geographic rule that automatically lowers
-            trust for sessions that fall outside expected U.S. regions.
-          </p>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <article class="card">
-          <h3>How It Works</h3>
-          <p>
-            The generator defines expected U.S. geographic regions using latitude and longitude
-            bounds. If a generated session falls outside those regions, the trust score is capped
-            at <strong>0.20</strong>, reflecting a conservative security policy for out-of-region access.
-          </p>
-        </article>
-
-        <article class="card">
-          <h3>Travel Injection</h3>
-          <p>
-            To keep the dataset realistic, a small portion of sessions simulate occasional travel.
-            Around <strong>5%</strong> of sessions are moved away from the user’s home location so the
-            model sees some variation without letting travel dominate the dataset.
-          </p>
-        </article>
-      </div>
-
-      <div class="callout">
-        The overseas feature is intentionally simple. It adds a meaningful policy signal, but it is
-        not meant to represent a full geolocation or travel-history model.
+    <section class="content-section">
+      <h2>Security Signals</h2>
+      <div class="experience-card">
+        <ul>
+          <li><strong>Unexpected location:</strong> sessions outside expected regions are treated as higher risk.</li>
+          <li><strong>Unexpected device or operating system:</strong> trust decreases when session context no longer matches a user's normal profile.</li>
+          <li><strong>Unexpected IP or unusual timing:</strong> unfamiliar IP addresses, weekend activity, and failed logins contribute to lower trust.</li>
+          <li><strong>Out-of-region activity:</strong> sessions outside expected U.S. geographic regions are capped at a trust score of <strong>0.20</strong>.</li>
+          <li><strong>Travel simulation:</strong> approximately <strong>5%</strong> of sessions are moved away from a user's home location to introduce realistic geographic variation.</li>
+        </ul>
       </div>
     </section>
 
-    <section class="section">
-  <div class="section-head">
-    <div>
+    <section class="content-section">
       <h2>Model Evaluation</h2>
-      <p>
-        The generated dataset is used to train and evaluate an SVM classifier that separates
-        legitimate and malicious sessions.
-      </p>
-    </div>
-  </div>
-
-  <div class="grid-2">
-    <article class="card">
-      <h3>Classifier</h3>
-      <p>
-        A Support Vector Machine is trained on the resulting trust-aware dataset to learn a
-        boundary between legitimate users and attackers.
-      </p>
-    </article>
-
-    <article class="card">
-      <h3>Performance</h3>
-      <p>
-        Performance is measured with Area Under the ROC Curve. In the current setup, the
-        model reaches <strong>0.93 AUC</strong>, which surpasses the project target of <strong>0.90</strong>.
-      </p>
-    </article>
-  </div>
-
-  <article class="card" style="margin-top:18px;">
-    <h3>ROC Curve</h3>
-    <p style="margin-bottom:16px;">
-      This ROC curve shows the SVM’s classification performance on the generated trust-score
-      dataset, with an observed AUC of <strong>0.93</strong>.
-    </p>
-
-    <img
-      src="../graph.png"
-      alt="ROC curve for SVM showing AUC of 0.93"
-      style="
-        width:100%;
-        max-width:720px;
-        display:block;
-        margin:0 auto;
-        border-radius:18px;
-        border:1px solid var(--border);
-        box-shadow:var(--shadow-soft);
-        background:#fff;
-      "
-    />
-  </article>
-</section>
-
-    <section class="lab">
-      <div class="lab-top">
-        <div>
-          <h3>Interactive Trust Separation Demo</h3>
+      <div class="two-column">
+        <div class="small-card">
+          <h3>Support Vector Machine</h3>
           <p>
-            This mini demo helps visualize the high-level idea behind the project. Adjust the
-            average trust of legitimate users, the average trust of attacker sessions, overseas
-            activity, and noise to see how separation changes.
+            The generated trust-aware dataset is used to train an SVM classifier that learns a
+            boundary between legitimate and malicious sessions.
           </p>
         </div>
-        <div class="lab-note">Conceptual only • public-facing explanation</div>
-      </div>
 
-      <div class="controls">
-        <div class="control">
-          <label for="aRange">Normal user center</label>
-          <input type="range" min="20" max="80" value="66" id="aRange">
-          <small>Moves where the average legitimate user trust score sits.</small>
-        </div>
-
-        <div class="control">
-          <label for="bRange">Attacker center</label>
-          <input type="range" min="2" max="45" value="18" id="bRange">
-          <small>Moves where the average attacker trust score sits.</small>
-        </div>
-
-        <div class="control">
-          <label for="mixRange">Travel / overseas mix</label>
-          <input type="range" min="0" max="30" value="5" id="mixRange">
-          <small>Raises the percentage of logins that look out-of-region.</small>
-        </div>
-
-        <div class="control">
-          <label for="noiseRange">Noise level</label>
-          <input type="range" min="0" max="20" value="4" id="noiseRange">
-          <small>Adds uncertainty and makes the two groups harder to separate.</small>
+        <div class="small-card">
+          <h3>Performance</h3>
+          <p>
+            Performance is measured using Area Under the ROC Curve. The current setup reaches
+            <strong>0.93 AUC</strong>, surpassing the project target of <strong>0.90</strong>.
+          </p>
         </div>
       </div>
 
-      <div class="viz">
-        <div class="viz-card">
-          <div class="barwrap">
-            <div class="dist" id="distA"></div>
-            <div class="dist" id="distB"></div>
-          </div>
-          <div class="scale">
-            <span>0.0</span>
-            <span>0.5</span>
-            <span>1.0</span>
-          </div>
+      <div class="card" style="margin-top: 18px;">
+        <img class="research-figure" src="../graph.png" alt="ROC curve for SVM showing AUC of 0.93">
+        <p class="figure-caption">ROC curve showing an observed SVM AUC of 0.93.</p>
+      </div>
+    </section>
 
-          <div class="stats-readout">
-            <div class="readout">
-              <div class="k">Estimated overlap</div>
-              <div class="v" id="ovlText">0.04</div>
-            </div>
-            <div class="readout">
-              <div class="k">Estimated AUC</div>
-              <div class="v" id="aucVal">0.93</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="viz-card dial-wrap">
-          <div class="dial" id="dial">
-            <div class="dial-center" id="dialCenter">5%</div>
-          </div>
-          <p class="dial-caption" id="dialText">
-            Overseas and travel-like sessions remain a small slice of behavior in this example.
-          </p>
+    <section class="content-section">
+      <h2>Tools & Methods</h2>
+      <div class="card">
+        <p>
+          The project combines synthetic authentication data generation, adversarial simulation,
+          preprocessing, and machine-learning evaluation to study how contextual security signals
+          can improve authentication decisions.
+        </p>
+        <div class="skill-pills">
+          <span class="skill-pill">Python</span>
+          <span class="skill-pill">pandas</span>
+          <span class="skill-pill">scikit-learn</span>
+          <span class="skill-pill">Support Vector Machines</span>
+          <span class="skill-pill">ROC / AUC Evaluation</span>
+          <span class="skill-pill">Adversarial Simulation</span>
+          <span class="skill-pill">Context-Aware MFA</span>
         </div>
       </div>
     </section>
 
-    <section class="section">
-      <div class="section-head">
-        <div>
-          <h2>Next Steps</h2>
-          <p>
-            The current generator improves realism and interpretability, but there is still more
-            room to expand evaluation and stress-testing.
-          </p>
+    <section class="content-section">
+      <h2>Interactive Trust Separation Demo</h2>
+      <div class="interactive-card">
+        <p>
+          Adjust the example values below to see how legitimate-user trust, attacker trust,
+          travel-like activity, and noise can affect estimated class separation. This is a
+          conceptual public-facing visualization of the research idea, not the underlying model.
+        </p>
+
+        <div class="controls">
+          <div class="control">
+            <label for="aRange">Normal user center</label>
+            <input type="range" min="20" max="80" value="66" id="aRange">
+            <small>Moves where the average legitimate user trust score sits.</small>
+          </div>
+
+          <div class="control">
+            <label for="bRange">Attacker center</label>
+            <input type="range" min="2" max="45" value="18" id="bRange">
+            <small>Moves where the average attacker trust score sits.</small>
+          </div>
+
+          <div class="control">
+            <label for="mixRange">Travel / overseas mix</label>
+            <input type="range" min="0" max="30" value="5" id="mixRange">
+            <small>Raises the percentage of logins that look out-of-region.</small>
+          </div>
+
+          <div class="control">
+            <label for="noiseRange">Noise level</label>
+            <input type="range" min="0" max="20" value="4" id="noiseRange">
+            <small>Adds uncertainty and makes the two groups harder to separate.</small>
+          </div>
+        </div>
+
+        <div class="demo-output">
+          <div class="viz-box">
+            <div class="barwrap">
+              <div class="dist" id="distA"></div>
+              <div class="dist" id="distB"></div>
+            </div>
+            <div class="scale">
+              <span>0.0</span>
+              <span>0.5</span>
+              <span>1.0</span>
+            </div>
+
+            <div class="readout-row">
+              <div class="readout">
+                <div class="readout-label">Estimated overlap</div>
+                <div class="readout-value" id="ovlText">0.04</div>
+              </div>
+              <div class="readout">
+                <div class="readout-label">Estimated AUC</div>
+                <div class="readout-value" id="aucVal">0.93</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="viz-box dial-wrap">
+            <div class="dial" id="dial">
+              <div class="dial-center" id="dialCenter">5%</div>
+            </div>
+            <p id="dialText">5% of sessions in this example are travel-like or out-of-region.</p>
+          </div>
         </div>
       </div>
+    </section>
 
-      <div class="grid-3">
-        <article class="card">
+    <section class="content-section">
+      <h2>Next Steps</h2>
+      <div class="three-column">
+        <div class="small-card">
           <h3>Add EER Reporting</h3>
           <p>
-            Future evaluation will include Equal Error Rate to better understand the false
-            positive / false negative tradeoff.
+            Include Equal Error Rate to better understand the false-positive and false-negative tradeoff.
           </p>
-        </article>
+        </div>
 
-        <article class="card">
+        <div class="small-card">
           <h3>Larger-Scale Testing</h3>
           <p>
-            Running broader experiments on a GPU environment will make it easier to compare
-            parameter settings and alternative models.
+            Run broader experiments to compare parameter settings and alternative model configurations.
           </p>
-        </article>
+        </div>
 
-        <article class="card">
-          <h3>External Dataset Comparison</h3>
+        <div class="small-card">
+          <h3>External Comparison</h3>
           <p>
-            A future direction is evaluating against external risk-based authentication datasets to
-            better assess realism and generalization.
+            Evaluate against external risk-based authentication datasets to better assess realism and generalization.
           </p>
-        </article>
+        </div>
       </div>
-    </section>
 
-    <footer>
-      © <span id="yr"></span> Madeleine McBride • Deterministic MFA Trust Score Generation
-    </footer>
+      <a class="back-btn" href="../index.html">← Back to Home</a>
+    </section>
   </main>
 
+  <footer class="footer" id="contact">
+    <h2 class="footer-title">Contact Me!</h2>
+    <p>📧 <a href="mailto:mm249@email.sc.edu">mm249@email.sc.edu</a></p>
+  </footer>
+
   <script>
-    (function () {
-      const cp = document.getElementById("copyLink");
-      if (cp) {
-        cp.addEventListener("click", async () => {
-          const original = cp.textContent;
-          try {
-            await navigator.clipboard.writeText(location.href);
-            cp.textContent = "✅ Copied";
-          } catch (e) {
-            cp.textContent = "Unable to copy";
-          }
-          setTimeout(() => {
-            cp.textContent = original;
-          }, 1200);
-        });
-      }
-    })();
-
-    document.getElementById("yr").textContent = new Date().getFullYear();
-
     (function () {
       const aRange = document.getElementById("aRange");
       const bRange = document.getElementById("bRange");
@@ -1143,30 +731,22 @@
 
         distA.style.left = aLeft + "%";
         distA.style.width = widthA + "%";
-        distA.style.background = "linear-gradient(90deg, rgba(107, 208, 169, 0.75), rgba(107, 208, 169, 0.30))";
+        distA.style.background = "linear-gradient(90deg, rgba(105, 184, 144, 0.85), rgba(105, 184, 144, 0.35))";
 
         distB.style.left = bLeft + "%";
         distB.style.width = widthB + "%";
-        distB.style.background = "linear-gradient(90deg, rgba(180, 139, 214, 0.82), rgba(217, 140, 179, 0.35))";
+        distB.style.background = "linear-gradient(90deg, rgba(107, 78, 113, 0.88), rgba(200, 162, 200, 0.45))";
 
         ovlText.textContent = overlap.toFixed(2);
-        if (overlap <= 0.05) {
-          ovlText.style.color = "var(--success)";
-        } else if (overlap < 0.15) {
-          ovlText.style.color = "var(--warning)";
-        } else {
-          ovlText.style.color = "var(--danger)";
-        }
-
         aucVal.textContent = auc.toFixed(2);
 
         const deg = 90 + overseas * 270;
         dial.style.background =
-          `conic-gradient(var(--brand) 0deg ${deg}deg, #f2e8ef ${deg}deg 360deg)`;
+          `conic-gradient(#6b4e71 0deg ${deg}deg, #eee7ee ${deg}deg 360deg)`;
         dialCenter.textContent = Math.round(overseas * 100) + "%";
         dialText.textContent =
           Math.round(overseas * 100) +
-          "% of sessions in this example are travel-like or out-of-region, increasing risk pressure on trust.";
+          "% of sessions in this example are travel-like or out-of-region.";
       }
 
       [aRange, bRange, mixRange, noiseRange].forEach((el) => {
